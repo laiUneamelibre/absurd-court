@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>荒謬法庭 後台</title>
+  <meta name="robots" content="noindex">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap">
+  <link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+  <header class="bar">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">荒</span>
+      <div>
+        <h1>荒謬法庭 後台</h1>
+        <p id="source">讀取設定中…</p>
+      </div>
+    </div>
+    <a class="ghost" href="index.html" target="_blank" rel="noopener">開啟遊戲</a>
+  </header>
+
+  <nav class="tabs" id="tabs" aria-label="後台分頁">
+    <button type="button" data-tab="basic" class="on">基本設定</button>
+    <button type="button" data-tab="charges">罪名與刑期</button>
+    <button type="button" data-tab="words">供詞關鍵詞</button>
+    <button type="button" data-tab="world">世界觀</button>
+    <button type="button" data-tab="records">判決紀錄</button>
+    <button type="button" data-tab="publish">存檔與發布</button>
+  </nav>
+
+  <main id="main">
+    <section class="tab on" id="tab-basic"></section>
+    <section class="tab" id="tab-charges"></section>
+    <section class="tab" id="tab-words"></section>
+    <section class="tab" id="tab-world"></section>
+    <section class="tab" id="tab-records"></section>
+    <section class="tab" id="tab-publish"></section>
+  </main>
+
+  <div class="save-bar" id="saveBar">
+    <span id="saveMsg">還沒有修改</span>
+    <button type="button" class="ghost" id="downloadBtn">下載 settings.json</button>
+    <button type="button" class="primary" id="saveBtn">儲存到這台電腦</button>
+  </div>
+
+  <dialog id="recDialog" aria-label="判決內容">
+    <div id="recBody"></div>
+    <form method="dialog"><button class="primary">關閉</button></form>
+  </dialog>
+
+  <script type="module" src="js/admin.js"></script>
+</body>
+</html>

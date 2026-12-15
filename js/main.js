@@ -2,6 +2,7 @@
 //  荒謬法庭 ‧ 主程式（遊戲流程）
 //  首頁 → 輸入姓名與供詞 → 10 秒肢體測謊 → 判決 10 秒 → 回首頁
 // =============================================================
+import { LOCAL_KEY } from './overrides.js'; // 先套用後台設定
 import { CONFIG } from './config.js';
 import { WORLD } from './world.js';
 import { Tracker, BONES } from './pose.js';
@@ -360,6 +361,19 @@ document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Enter' && state === 'verdict' && !$('detail').open && !ev.target.closest?.('button')) { ev.preventDefault(); goHome(); }
 });
 document.addEventListener('pointerdown', unlockAudio, { once: true });
+
+// 後台：Ctrl + Shift + A 開啟後台
+document.addEventListener('keydown', (ev) => {
+  if (ev.ctrlKey && ev.shiftKey && (ev.key === 'A' || ev.key === 'a')) { ev.preventDefault(); window.open('admin.html', '_blank'); }
+});
+
+// 後台在另一個分頁改了東西：紀錄馬上更新；設定在回到首頁時重新載入套用
+let settingsChanged = false;
+window.addEventListener('storage', (ev) => {
+  if (ev.key === CONFIG.STORAGE_KEY) { records = loadRecords(); renderRecords(); if (state === 'home') renderHome(); }
+  if (ev.key === LOCAL_KEY) { if (state === 'home') location.reload(); else settingsChanged = true; }
+});
+setInterval(() => { if (settingsChanged && state === 'home') location.reload(); }, 1000);
 
 syncSoundBtn();
 renderHome();

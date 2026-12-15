@@ -53,3 +53,19 @@ export function exportRecords() {
 export function nextCaseNo() {
   return mem.reduce((m, r) => Math.max(m, r.caseNo || 0), 0) + 1;
 }
+
+export function deleteRecord(id) {
+  mem = mem.filter((r) => r.id !== id);
+  persist();
+  return mem;
+}
+
+// 匯入（和現有紀錄合併，同一筆不會重複）
+export function importRecords(list) {
+  if (!Array.isArray(list)) throw new Error('格式不對');
+  const ok = list.filter((r) => r && r.id && r.name && Array.isArray(r.charges));
+  const ids = new Set(mem.map((r) => r.id));
+  mem = [...mem, ...ok.filter((r) => !ids.has(r.id))].sort((a, b) => (b.time || 0) - (a.time || 0)).slice(0, CONFIG.MAX_RECORDS);
+  persist();
+  return { added: ok.filter((r) => !ids.has(r.id)).length, all: mem };
+}
