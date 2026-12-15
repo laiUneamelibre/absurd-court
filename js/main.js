@@ -186,13 +186,17 @@ function showVerdict(v) {
   sfx.fanfare();
   later(() => speak(speechOf(v)), 900);
 
+  // 自動關閉（VERDICT_SECONDS 大於 0）或手動關閉（等於 0）
   const total = CONFIG.VERDICT_SECONDS;
-  const bar = box.querySelector('.back-bar i');
-  const num = box.querySelector('.back-num');
-  requestAnimationFrame(() => { bar.style.transition = `width ${total}s linear`; bar.style.width = '0%'; });
-  for (let i = 0; i <= total; i++) later(() => { num.textContent = total - i; }, i * 1000);
-  later(goHome, total * 1000);
-  box.querySelector('.back-now').addEventListener('click', goHome);
+  if (total > 0) {
+    const bar = box.querySelector('.back-bar i');
+    const num = box.querySelector('.back-num');
+    requestAnimationFrame(() => { bar.style.transition = `width ${total}s linear`; bar.style.width = '0%'; });
+    for (let i = 0; i <= total; i++) later(() => { num.textContent = total - i; }, i * 1000);
+    later(goHome, total * 1000);
+  }
+  box.querySelectorAll('.back-now').forEach((b) => b.addEventListener('click', goHome));
+  later(() => box.querySelector('.back-now')?.focus({ preventScroll: true }), 1500);
 }
 
 function goHome() {
@@ -218,7 +222,7 @@ function verdictHTML(v, live) {
   const when = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
   return `
   <article class="doc ${live ? 'live' : ''}">
-    ${live ? `<div class="back"><span><b class="back-num">${CONFIG.VERDICT_SECONDS}</b> 秒後回到主畫面</span><div class="back-bar"><i></i></div><button type="button" class="ghost back-now">立即返回</button></div>` : ''}
+    ${live ? backHTML() : ''}
     <header class="doc-head">
       <p>${esc(WORLD.nation)} ${esc(WORLD.court)} 刑事判決</p>
       <p class="case">${esc(v.caseLabel)} ‧ ${esc(when)}${v.demo ? ' ‧ 示範' : ''}</p>
@@ -254,7 +258,16 @@ function verdictHTML(v, live) {
       <p>${esc(v.closing)}</p>
       <p class="sign">${esc(WORLD.chief)}　${esc(WORLD.clerk)}　${esc(WORLD.jury)}</p>
     </footer>
+    ${live && CONFIG.VERDICT_SECONDS <= 0 ? '<button type="button" class="go back-now end-bottom">結束審判，回到主畫面</button>' : ''}
   </article>`;
+}
+
+// 判決書上方的「回到主畫面」區
+function backHTML() {
+  if (CONFIG.VERDICT_SECONDS > 0) {
+    return `<div class="back"><span><b class="back-num">${CONFIG.VERDICT_SECONDS}</b> 秒後回到主畫面</span><div class="back-bar"><i></i></div><button type="button" class="ghost back-now">立即返回</button></div>`;
+  }
+  return '<div class="back manual"><span>看完請按右邊按鈕（或鍵盤 Enter）回到主畫面</span><button type="button" class="go small back-now">結束審判</button></div>';
 }
 
 // 姿勢存證：只畫骨架，不存任何照片
@@ -340,9 +353,11 @@ function toggleFullscreen() {
   } catch (e) { /* 不支援全螢幕 */ }
 }
 
-// 鍵盤：Esc 取消審判回首頁
+// 鍵盤：Esc 取消審判回首頁；判決畫面按 Enter 回首頁
 document.addEventListener('keydown', (ev) => {
   if (ev.key === 'Escape' && state !== 'home' && !$('detail').open) goHome();
+  // 判決畫面按 Enter 回主畫面（手動關閉用）
+  if (ev.key === 'Enter' && state === 'verdict' && !$('detail').open && !ev.target.closest?.('button')) { ev.preventDefault(); goHome(); }
 });
 document.addEventListener('pointerdown', unlockAudio, { once: true });
 

@@ -23,7 +23,8 @@
 
 | 想改什麼 | 改哪個檔案 |
 |---|---|
-| 分析秒數、判決顯示秒數（目前都是 10 秒） | `js/config.js` 的 `ANALYZE_SECONDS`、`VERDICT_SECONDS` |
+| 分析秒數（目前 10 秒） | `js/config.js` 的 `ANALYZE_SECONDS` |
+| 判決畫面怎麼關（目前 0 = 手動按「結束審判」或 Enter；改成數字就是幾秒後自動回主畫面） | `js/config.js` 的 `VERDICT_SECONDS` |
 | 音效開關、語音朗讀判決 | `js/config.js` 的 `SOUND`、`SPEAK_VERDICT` |
 | 辨識準確度（舊電腦太慢可改 `'lite'`） | `js/config.js` 的 `POSE_MODEL` |
 | 國家歷史、罪名、刑期、判決結尾句 | `js/world.js` |
@@ -34,6 +35,7 @@
 
 - **全螢幕**：右上角「全螢幕」按鈕。
 - **Esc**：審判中按 Esc 可以中斷、回到主畫面。
+- **判決畫面**：按「結束審判」或鍵盤 **Enter** 回到主畫面。
 - **姓名欄按 Enter** 跳到下一格，**供詞欄按 Enter** 直接開始審判。
 - **沒有鏡頭**時會自動變成「示範模式」，由一個示範被告跑完整個流程；
   網址後面加 `?demo` 也能強制進入示範模式。
