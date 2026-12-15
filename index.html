@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>荒謬法庭</title>
+  <meta name="claude:search" content="荒謬法庭是一個用鏡頭肢體辨識的互動判刑遊戲：輸入姓名和想說的話，站在鏡頭前 10 秒，虛構國家「鬆餅聯邦」的法院會依你的姿勢與供詞判出浮誇的罪名和刑期。黑白紅的判決書介面，右側累積所有人的判決紀錄可點閱。也可稱為肢體測謊審判遊戲、互動裝置藝術、新媒體展覽作品。">
+  <meta name="description" content="荒謬法庭：鬆餅聯邦荒謬最高法院肢體測謊審判庭。站到鏡頭前，接受審判。">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ===== 頂部 ===== -->
+  <header class="bar">
+    <div class="brand">
+      <span class="seal" aria-hidden="true">荒</span>
+      <div>
+        <h1>荒謬法庭</h1>
+        <p id="courtLine">鬆餅聯邦 荒謬最高法院 ‧ 肢體測謊審判庭</p>
+      </div>
+    </div>
+    <div class="bar-actions">
+      <span class="mode" id="modeTag">啟動中</span>
+      <button type="button" class="ghost" id="soundBtn" aria-pressed="true">音效 開</button>
+      <button type="button" class="ghost" id="fsBtn">全螢幕</button>
+      <button type="button" class="ghost narrow-only" id="recToggle">判決紀錄 <b id="recCountBtn">0</b></button>
+    </div>
+  </header>
+
+  <!-- ===== 主舞台：首頁 / 分析 / 判決 三種狀態 ===== -->
+  <main class="stage" id="stage" data-state="home">
+
+    <div class="cam" id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <canvas id="overlay"></canvas>
+      <div class="scan" aria-hidden="true"></div>
+      <div class="cam-tag"><i></i><span id="camTag">法庭監視器 ‧ 即時</span></div>
+      <div class="cam-status" id="camStatus">正在啟動鏡頭…</div>
+      <div class="count-big" id="countBig" aria-live="polite"></div>
+    </div>
+
+    <!-- 首頁 -->
+    <section class="panel home" id="home">
+      <p class="kicker" id="caseKicker">第 1 號案件</p>
+      <h2>請站到鏡頭前，<br>接受審判。</h2>
+      <form id="form" autocomplete="off">
+        <label for="name">被告姓名</label>
+        <input id="name" name="name" required placeholder="例如：萊利">
+        <label for="msg">你想對法院說的話</label>
+        <textarea id="msg" name="msg" rows="3" placeholder="例如：我只是路過，順便想喝珍奶"></textarea>
+        <div class="count"><span id="msgCount">0</span> / <span id="msgMax">60</span></div>
+        <button type="submit" class="go" id="goBtn">接受審判</button>
+        <p class="hint" id="hint">按下後有 10 秒，請在鏡頭前自由擺姿勢，法院會依你的身體和供詞判刑。</p>
+      </form>
+      <details class="lore">
+        <summary>本國簡史：鬆餅聯邦為什麼會這樣</summary>
+        <ol id="timeline"></ol>
+      </details>
+    </section>
+
+    <!-- 分析中 -->
+    <section class="panel analyze" id="analyze" aria-live="polite">
+      <p class="kicker">肢體測謊中 ‧ 被告 <b id="aName"></b></p>
+      <h2 id="prompt">請在鏡頭前自由擺出姿勢</h2>
+      <ul class="meters" id="meters"></ul>
+      <div class="confession">
+        <p class="label">供詞分析</p>
+        <p class="typed" id="typed"></p>
+        <p class="kw" id="kw"></p>
+      </div>
+      <div class="progress"><i id="progress"></i></div>
+    </section>
+
+    <!-- 判決 -->
+    <section class="panel verdict" id="verdict"></section>
+  </main>
+
+  <!-- ===== 右側：判決紀錄 ===== -->
+  <aside class="records" id="records" aria-label="判決紀錄">
+    <div class="rec-head">
+      <h3>判決紀錄</h3>
+      <span class="rec-count" id="recCount">0 件</span>
+      <button type="button" class="ghost narrow-only" id="recClose">關閉</button>
+    </div>
+    <input type="search" id="search" placeholder="搜尋姓名或罪名">
+    <ol class="rec-list" id="recList"></ol>
+    <div class="rec-foot">
+      <button type="button" class="ghost" id="exportBtn">匯出紀錄</button>
+      <button type="button" class="ghost danger" id="clearBtn">清除紀錄</button>
+    </div>
+    <p class="rec-note">紀錄只存在這台電腦的瀏覽器裡。</p>
+  </aside>
+
+  <footer class="foot" id="foot">本作品所有國家、法律、歷史與判決皆為虛構。</footer>
+</div>
+
+<!-- 點紀錄後看完整判決 -->
+<dialog id="detail" aria-label="判決書">
+  <div id="detailBody"></div>
+  <form method="dialog"><button class="go small">關閉</button></form>
+</dialog>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
