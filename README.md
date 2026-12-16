@@ -11,12 +11,14 @@
 
 ## 一、用 VS Code 在自己電腦上跑起來
 
-1. 用 VS Code 打開整個 `absurd-court` 資料夾（檔案 → 開啟資料夾）。
-2. 左邊「延伸模組」搜尋 **Live Server**（作者 Ritwick Dey），按安裝。
-3. 在 `index.html` 上按右鍵 → **Open with Live Server**。
-4. 瀏覽器會打開 `http://127.0.0.1:5500`，按「允許」使用相機就可以玩了。
+詳細步驟請看 **`VS Code 使用說明.md`**。簡單版：
 
-> 一定要用 Live Server（或任何本機伺服器）打開，直接雙擊 `index.html` 會因為瀏覽器安全限制而無法辨識。
+1. 用 VS Code 打開整個 `absurd-court` 資料夾（檔案 → 開啟資料夾）。
+2. 有裝 Node.js：左邊「執行與偵錯」選 **▶ 開始荒謬法庭**，按 **F5**，會自動開伺服器和瀏覽器。
+3. 沒裝 Node.js：安裝擴充功能 **Live Server**，在 `index.html` 按右鍵 → **Open with Live Server**。
+4. 瀏覽器打開 `http://127.0.0.1:5500`，按「允許」使用相機就可以玩了。不需要網路。
+
+> 一定要用伺服器打開，直接雙擊 `index.html` 會因為瀏覽器安全限制而無法辨識。
 > 建議用 **Chrome** 或 **Edge**。
 
 ## 二、後台（不用改程式碼）

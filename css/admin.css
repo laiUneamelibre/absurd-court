@@ -10,8 +10,8 @@
   --red: #d7261e;
   --red-soft: #fbe9e7;
   --radius: 10px;
-  --sans: 'Noto Sans TC', system-ui, sans-serif;
-  --serif: 'Noto Serif TC', serif;
+  --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }

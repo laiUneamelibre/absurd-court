@@ -1,0 +1,12 @@
+{
+  // Live Server：在 index.html 按右鍵 → Open with Live Server
+  "liveServer.settings.port": 5500,
+  "liveServer.settings.host": "127.0.0.1",
+  "liveServer.settings.root": "/",
+  "liveServer.settings.ignoreFiles": [".vscode/**", "models/**", "vendor/**"],
+  // 編輯設定
+  "files.encoding": "utf8",
+  "editor.tabSize": 2,
+  "files.exclude": { "**/.git": true, ".nojekyll": true },
+  "search.exclude": { "vendor/**": true, "models/**": true }
+}
