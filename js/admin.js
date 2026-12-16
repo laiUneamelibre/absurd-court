@@ -113,6 +113,7 @@ function renderBasic() {
         ${field({ path: 'config.MIN_TRACKING', label: '追蹤門檻', type: 'range', min: 0.3, max: 0.9, step: 0.05 })}
         ${field({ path: 'config.SMOOTHING', label: '骨架即時程度', type: 'range', min: 0.1, max: 1, step: 0.05, help: '越大越即時，越小越穩定不抖。' })}
         ${field({ path: 'config.MIRROR', label: '鏡像顯示（像照鏡子）', type: 'bool' })}
+        ${field({ path: 'config.CAM_LOOK', label: '鏡頭畫面風格', type: 'select', options: [['ascii', '文字人形（海報風格）'], ['video', '真實畫面＋骨架線']] })}
       </div>
       <div class="card">
         <h3>輸入</h3>

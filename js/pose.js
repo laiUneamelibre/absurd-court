@@ -4,6 +4,7 @@
 //  沒有鏡頭或載入失敗時，會自動切換成「示範被告」模式。
 // =============================================================
 import { CONFIG } from './config.js';
+import { bodyShape, coverage, pickChar, hash, SPRINKLE } from './ascii.js';
 
 // 關節點編號（MediaPipe 規格）
 const P = { nose: 0, lEar: 7, rEar: 8, lSh: 11, rSh: 12, lEl: 13, rEl: 14, lWr: 15, rWr: 16, lHip: 23, rHip: 24, lKn: 25, rKn: 26, lAn: 27, rAn: 28 };
@@ -16,6 +17,13 @@ const VIS = 0.5; // 可見度門檻
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+// ---------- 畫面顏色與字型（想換顏色改這裡，和 css/style.css 的 :root 一致） ----------
+const INK = '#111111';
+const MAGENTA = '#e6007e';
+const ORANGE = '#ff5a14';
+const MONO = '"JetBrains Mono", "IBM Plex Mono", Consolas, Menlo, monospace';
+const ZH = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
 
 // ---------- 選擇鏡頭 ----------
 export const CAMERA_KEY = 'absurdCourt.camera.v1';
@@ -77,7 +85,7 @@ export class Tracker {
     this.lastT = 0;
     this.lastVideoTime = -1;
     this.rec = null;
-    this.live = { present: false, people: 0, armsUp: 0, lean: 0, motion: 0, size: 0, still: 0 };
+    this.live = { present: false, people: 0, armsUp: 0, lean: 0, motion: 0, size: 0, still: 0, cx: 0.5, cy: 0.5 };
     this.demoScript = null;
     this._loop = this._loop.bind(this);
   }
@@ -107,6 +115,7 @@ export class Tracker {
       if (!saved) stream = await preferRealCamera(stream);
       this.deviceId = stream.getVideoTracks()[0]?.getSettings?.().deviceId || '';
       this.video.srcObject = stream;
+      this.video.style.transform = CONFIG.MIRROR ? 'scaleX(-1)' : 'none';
       this.video.muted = true;
       await this.video.play();
     } catch (err) {
@@ -225,6 +234,9 @@ export class Tracker {
       L.motion += (f.speed - L.motion) * k;
       L.size += (f.size - L.size) * k;
       L.still += ((f.speed < 0.25 ? 1 : 0) - L.still) * k;
+      const m = this.smooth;
+      L.cx += ((m[11].x + m[12].x) / 2 - L.cx) * 0.3;
+      L.cy += ((m[11].y + m[12].y) / 2 - L.cy) * 0.3;
     }
 
     if (this.rec) this._accumulate(f, raw.length);
@@ -314,46 +326,190 @@ export class Tracker {
     const s = Math.max(w / vw, h / vh);
     const ox = (w - vw * s) / 2;
     const oy = (h - vh * s) / 2;
-    const map = (p) => [p.x * vw * s + ox, p.y * vh * s + oy];
-
-    if (this.mode === 'demo') drawDemoBackdrop(g, w, h, now);
+    const map = (p) => ({ x: p.x * vw * s + ox, y: p.y * vh * s + oy, v: p.v });
+    this.view = { vw, vh, s, ox, oy };
 
     const scan = this.style === 'scan';
-    this.poses.forEach((lm, idx) => {
-      const main = idx === 0;
-      const col = main ? (scan ? '#ff2a1f' : '#ffffff') : 'rgba(255,255,255,.55)';
-      g.lineCap = 'round';
-      g.lineWidth = scan && main ? 6 : 3.5;
-      g.strokeStyle = col;
-      g.shadowColor = scan && main ? 'rgba(255,42,31,.8)' : 'transparent';
-      g.shadowBlur = scan && main ? 14 : 0;
-      for (const [a, b] of BONES) {
-        if (lm[a].v < VIS || lm[b].v < VIS) continue;
-        const [x1, y1] = map(lm[a]);
-        const [x2, y2] = map(lm[b]);
-        g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke();
+    const people = this.poses.map((lm) => {
+      const px = lm.map(map);
+      return { px, shape: bodyShape(px, VIS) };
+    }).filter((p) => p.shape);
+
+    // 1. 人：文字人形（預設）或骨架線
+    if (CONFIG.CAM_LOOK === 'video') this._drawBones(g, people, scan);
+    else this._drawAscii(g, w, h, people, now, scan);
+    // 2. 主被告的座標十字線（橘色光線）
+    if (people[0]) drawCrosshair(g, people[0], w, h, now, scan);
+    // 3. 每個人的洋紅色標籤框
+    people.forEach((p, i) => drawTag(g, p, i, scan, now, w, h));
+  }
+
+  // 文字人形：身體範圍內用字元填滿，字的濃淡跟著鏡頭畫面的明暗走
+  _drawAscii(g, w, h, people, now, scan) {
+    if (!people.length) return;
+    const fs = clamp(Math.round(Math.min(w, h * 1.6) / 92), 8, 16); // 字的大小
+    const cw = fs * 0.62;
+    const ch = fs * 0.98;
+    const cols = Math.ceil(w / cw);
+    const rows = Math.ceil(h / ch);
+    const lum = this.mode === 'camera' ? this._sample(cols, rows, w, h) : null;
+    const used = new Uint8Array(cols * rows); // 兩個人重疊時，一格只畫一次
+    const tick = now / 1000;
+    const accents = [];
+    g.textBaseline = 'top';
+    g.font = `600 ${fs}px ${MONO}`;
+    people.forEach(({ shape }, idx) => {
+      const [x0, y0, x1, y1] = shape.box;
+      const c0 = Math.max(0, Math.floor(x0 / cw)), c1 = Math.min(cols - 1, Math.ceil(x1 / cw));
+      const r0 = Math.max(0, Math.floor(y0 / ch)), r1 = Math.min(rows - 1, Math.ceil(y1 / ch));
+      g.fillStyle = idx === 0 ? INK : 'rgba(17,17,17,.5)';
+      for (let r = r0; r <= r1; r++) {
+        for (let col = c0; col <= c1; col++) {
+          const k = r * cols + col;
+          if (used[k]) continue;
+          const cov = coverage(shape, (col + 0.5) * cw, (r + 0.5) * ch);
+          if (cov <= 0) continue;
+          used[k] = 1;
+          const hv = hash(col, r);
+          if (idx === 0 && cov > 0.3 && hv < (scan ? 0.05 : 0.028)) { accents.push([col, r]); continue; }
+          let d;
+          if (lum) {
+            const dark = 1 - lum[k * 4] / 255; // 越暗字越濃
+            d = 0.3 + dark * 0.75 + (hv - 0.5) * 0.12;
+          } else {
+            d = 0.45 + cov * 0.4 + (hv - 0.5) * 0.25 + Math.sin(col * 0.5 + r * 0.35 + tick * 2) * 0.08;
+          }
+          if (cov < 0.2) d = Math.min(d, 0.35 + hv * 0.15); // 邊緣淡一點，像海報的毛邊
+          g.fillText(pickChar(clamp(d)), col * cw, r * ch);
+        }
       }
-      // 頭
-      if (lm[0].v > VIS && lm[11].v > VIS && lm[12].v > VIS) {
-        const [hx, hy] = map(lm[0]);
-        const r = dist({ x: map(lm[11])[0], y: map(lm[11])[1] }, { x: map(lm[12])[0], y: map(lm[12])[1] }) * 0.32;
-        g.beginPath(); g.arc(hx, hy, Math.max(8, r), 0, Math.PI * 2); g.stroke();
-        const mx = (map(lm[11])[0] + map(lm[12])[0]) / 2;
-        const my = (map(lm[11])[1] + map(lm[12])[1]) / 2;
-        g.beginPath(); g.moveTo(hx, hy + Math.max(8, r)); g.lineTo(mx, my); g.stroke();
-      }
-      g.shadowBlur = 0;
-      // 關節
-      g.fillStyle = main ? (scan ? '#fff' : '#ff2a1f') : 'rgba(255,255,255,.7)';
-      for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
-        if (lm[i].v < VIS) continue;
-        const [x, y] = map(lm[i]);
-        g.beginPath(); g.arc(x, y, scan && main ? 6 : 4.5, 0, Math.PI * 2); g.fill();
-      }
-      // 掃描時框出被告
-      if (main && scan) drawTargetBox(g, lm.filter((p) => p.v > VIS).map(map), now, w, h);
+    });
+    // 洋紅色中文小字
+    g.fillStyle = MAGENTA;
+    g.font = `700 ${Math.round(fs * 0.82)}px ${ZH}`;
+    const blink = Math.floor(now / 500);
+    accents.forEach(([col, r]) => {
+      const i = Math.floor(hash(r, col + (scan ? blink : 0)) * SPRINKLE.length);
+      g.fillText(SPRINKLE[i], col * cw - fs * 0.1, r * ch + fs * 0.05);
     });
   }
+
+  // 把鏡頭畫面縮成和文字格子一樣大，讀出每一格的亮度
+  _sample(cols, rows, w, h) {
+    const v = this.video;
+    if (!v.videoWidth) return null;
+    if (!this.sampler) {
+      this.sampler = document.createElement('canvas');
+      this.sctx = this.sampler.getContext('2d', { willReadFrequently: true });
+    }
+    const sc = this.sctx;
+    if (!sc) return null;
+    if (this.sampler.width !== cols || this.sampler.height !== rows) { this.sampler.width = cols; this.sampler.height = rows; }
+    const { vw, vh, s, ox, oy } = this.view;
+    sc.setTransform(cols / w, 0, 0, rows / h, 0, 0);
+    if (CONFIG.MIRROR) { sc.translate(w, 0); sc.scale(-1, 1); }
+    sc.filter = 'grayscale(1) contrast(1.35)';
+    sc.drawImage(v, ox, oy, vw * s, vh * s);
+    try { return sc.getImageData(0, 0, cols, rows).data; } catch (e) { return null; }
+  }
+
+  // 原本的骨架線（後台把「鏡頭畫面風格」改成「真實畫面＋骨架」時使用）
+  _drawBones(g, people, scan) {
+    people.forEach(({ px: lm }, idx) => {
+      const main = idx === 0;
+      g.lineCap = 'round';
+      g.lineWidth = scan && main ? 5 : 3;
+      g.strokeStyle = main ? (scan ? MAGENTA : '#ffffff') : 'rgba(255,255,255,.55)';
+      for (const [a, b] of BONES) {
+        if (lm[a].v < VIS || lm[b].v < VIS) continue;
+        g.beginPath(); g.moveTo(lm[a].x, lm[a].y); g.lineTo(lm[b].x, lm[b].y); g.stroke();
+      }
+      if (lm[0].v > VIS && lm[11].v > VIS && lm[12].v > VIS) {
+        const r = Math.max(8, dist(lm[11], lm[12]) * 0.32);
+        g.beginPath(); g.arc(lm[0].x, lm[0].y, r, 0, Math.PI * 2); g.stroke();
+      }
+      g.fillStyle = main ? MAGENTA : 'rgba(255,255,255,.7)';
+      for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+        if (lm[i].v < VIS) continue;
+        g.fillRect(lm[i].x - 4, lm[i].y - 4, 8, 8);
+      }
+    });
+  }
+}
+
+// 座標十字線：穿過主被告身體中心的橘色光線，交會處有光暈（參考 THE COORDINATE 海報）
+function drawCrosshair(g, person, w, h, now, scan) {
+  const { x, y } = person.shape.center;
+  const a = scan ? 1 : 0.55;
+  const pulse = 0.85 + Math.sin(now / 260) * 0.15;
+  g.save();
+  // 寬的光暈
+  g.globalAlpha = 0.16 * a;
+  g.strokeStyle = ORANGE;
+  g.lineWidth = 14;
+  line(g, x, 0, x, h); line(g, 0, y, w, y);
+  // 細的亮線
+  g.globalAlpha = 0.9 * a;
+  g.lineWidth = 1.6;
+  g.shadowColor = ORANGE;
+  g.shadowBlur = 12;
+  line(g, x, 0, x, h); line(g, 0, y, w, y);
+  g.shadowBlur = 0;
+  // 交會處的光
+  const R = (scan ? 70 : 46) * pulse;
+  const grad = g.createRadialGradient(x, y, 0, x, y, R);
+  grad.addColorStop(0, 'rgba(255,230,140,.95)');
+  grad.addColorStop(0.25, 'rgba(255,110,40,.55)');
+  grad.addColorStop(1, 'rgba(255,90,20,0)');
+  g.globalAlpha = a;
+  g.fillStyle = grad;
+  g.fillRect(x - R, y - R, R * 2, R * 2);
+  // 頭頂一條細細的粉紅線
+  g.globalAlpha = 0.55 * a;
+  g.strokeStyle = MAGENTA;
+  g.lineWidth = 1;
+  const hy = person.shape.head[1] - person.shape.head[2];
+  line(g, 0, hy, w, hy);
+  // 座標小字
+  g.globalAlpha = 1;
+  g.fillStyle = INK;
+  g.font = `500 11px ${MONO}`;
+  g.textBaseline = 'top';
+  const tx = x + 10 > w - 150 ? x - 150 : x + 10;
+  g.fillText(`( ${(x / w).toFixed(3)} , ${(y / h).toFixed(3)} )`, tx, y + 8);
+  g.restore();
+}
+
+function line(g, x1, y1, x2, y2) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
+
+// 標籤框：洋紅色細框＋上方的標籤（參考 POINT OF VIEW 海報）
+function drawTag(g, person, idx, scan, now, w, h) {
+  const [bx0, by0, bx1, by1] = person.shape.box;
+  const pad = person.shape.sw * 0.12;
+  const x1 = clamp(bx0 - pad, 2, w - 2), x2 = clamp(bx1 + pad, 2, w - 2);
+  const y1 = clamp(by0 - pad, 24, h - 2), y2 = clamp(by1 + pad, 2, h - 2);
+  if (x2 - x1 < 10 || y2 - y1 < 10) return;
+  const main = idx === 0;
+  g.save();
+  g.strokeStyle = MAGENTA;
+  g.globalAlpha = main ? 1 : 0.7;
+  g.lineWidth = main && scan ? 2 : 1.5;
+  g.strokeRect(x1, y1, x2 - x1, y2 - y1);
+  const no = String(idx + 1).padStart(2, '0');
+  const label = main ? (scan ? `被告 ${no} ‧ 鎖定中` : `被告 ${no}`) : `旁聽 ${no}`;
+  g.font = `700 12px ${ZH}`;
+  const tw = g.measureText(label).width + 14;
+  g.fillStyle = MAGENTA;
+  g.fillRect(x1 - (g.lineWidth / 2), y1 - 20, tw, 20);
+  g.fillStyle = '#fff';
+  g.textBaseline = 'middle';
+  g.fillText(label, x1 + 7, y1 - 10);
+  // 掃描中：右上角閃爍的小方塊
+  if (main && scan && Math.floor(now / 400) % 2) {
+    g.fillStyle = MAGENTA;
+    g.fillRect(x2 - 12, y1 + 5, 7, 7);
+  }
+  g.restore();
 }
 
 // ---------- 單幀特徵計算 ----------
@@ -428,33 +584,6 @@ function frameFeatures(lm, prev, dt, aspect) {
   };
 }
 
-function drawTargetBox(g, pts, now, w, h) {
-  if (pts.length < 3) return;
-  const xs = pts.map((p) => p[0]), ys = pts.map((p) => p[1]);
-  const pad = 24;
-  const x1 = Math.max(4, Math.min(...xs) - pad), x2 = Math.min(w - 4, Math.max(...xs) + pad);
-  const y1 = Math.max(4, Math.min(...ys) - pad * 2.2), y2 = Math.min(h - 4, Math.max(...ys) + pad);
-  const c = 22;
-  g.strokeStyle = '#fff';
-  g.lineWidth = 3;
-  g.beginPath();
-  [[x1, y1, 1, 1], [x2, y1, -1, 1], [x1, y2, 1, -1], [x2, y2, -1, -1]].forEach(([x, y, dx, dy]) => {
-    g.moveTo(x, y + c * dy); g.lineTo(x, y); g.lineTo(x + c * dx, y);
-  });
-  g.stroke();
-  const label = '被告 · 鎖定中';
-  g.font = '600 15px "Noto Sans TC", system-ui, sans-serif';
-  const tw = g.measureText(label).width;
-  g.fillStyle = '#ff2a1f';
-  g.fillRect(x1, Math.max(0, y1 - 28), tw + 16, 26);
-  g.fillStyle = '#fff';
-  g.fillText(label, x1 + 8, Math.max(0, y1 - 28) + 18);
-  if (Math.floor(now / 400) % 2) {
-    g.fillStyle = '#ff2a1f';
-    g.beginPath(); g.arc(x2 - 10, y1 + 10, 5, 0, Math.PI * 2); g.fill();
-  }
-}
-
 // =============================================================
 //  示範被告（沒有鏡頭時使用）
 // =============================================================
@@ -514,17 +643,6 @@ function demoFigure(t, action, cx, scale) {
     default: arm(0, [-0.09 + lean, 0.52], [-0.09 + lean, 0.63]); arm(1, [0.09 + lean, 0.52], [0.09 + lean, 0.63]);
   }
   return lm;
-}
-
-function drawDemoBackdrop(g, w, h, now) {
-  g.fillStyle = '#101010';
-  g.fillRect(0, 0, w, h);
-  g.strokeStyle = 'rgba(255,255,255,.06)';
-  g.lineWidth = 1;
-  const step = 40;
-  const off = (now / 60) % step;
-  for (let x = -off; x < w; x += step) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, h); g.stroke(); }
-  for (let y = 0; y < h; y += step) { g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
 }
 
 const round3 = (v) => Math.round(v * 1000) / 1000;

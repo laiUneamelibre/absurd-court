@@ -51,7 +51,9 @@
 | 辨識準確度（舊電腦太慢可改 `'lite'`） | `js/config.js` 的 `POSE_MODEL` |
 | 國家歷史、罪名、刑期、判決結尾句 | `js/world.js` |
 | 判刑規則（什麼動作對應什麼罪） | `js/judge.js` 的 `scorePose` |
-| 顏色、字體、版面 | `css/style.css` 最上面的 `:root` |
+| 顏色、字體、版面 | `css/style.css` 最上面的 `:root`（鏡頭畫面上的顏色在 `js/pose.js` 最上面） |
+| 鏡頭畫面風格（文字人形／真實畫面） | 後台「基本設定 → 肢體辨識」，或 `js/config.js` 的 `CAM_LOOK` |
+| 文字人形用哪些字 | `js/ascii.js` 最上面的 `RAMP`、`SPRINKLE` |
 
 ## 四、操作說明（展場用）
 

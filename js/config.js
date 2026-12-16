@@ -30,6 +30,10 @@ export const CONFIG = {
   MIN_TRACKING: 0.6,
   SMOOTHING: 0.55, // 骨架平滑度 0~1，越大越即時、越小越穩定
   MIRROR: true, // 鏡像顯示（像照鏡子）
+  // 鏡頭畫面風格：
+  // 'ascii' = 文字人形（人用字元組成，背景是網點紙，真實畫面只留淡淡一層）
+  // 'video' = 真實畫面＋骨架線
+  CAM_LOOK: 'ascii',
 
   // MediaPipe 程式庫：先用專案裡的檔案（離線也能用），失敗才用網路 CDN
   MEDIAPIPE_LOCAL: 'vendor/mediapipe/vision_bundle.mjs',

@@ -1,5 +1,5 @@
 /* =============================================================
-   荒謬法庭 ‧ 後台樣式（和遊戲同一套紅黑白）
+   荒謬法庭 ‧ 後台樣式（和遊戲同一套黑白洋紅）
    ============================================================= */
 :root {
   --paper: #f6f5f1;
@@ -7,11 +7,11 @@
   --ink: #111;
   --mute: #6b6a66;
   --line: #dddbd3;
-  --red: #d7261e;
-  --red-soft: #fbe9e7;
+  --red: #e6007e; /* 洋紅，和遊戲畫面一致 */
+  --red-soft: #fde6f2;
   --radius: 10px;
   --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
-  --serif: 'Noto Serif TC', 'Songti TC', 'PMingLiU', serif;
+  --serif: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }

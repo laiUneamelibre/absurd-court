@@ -69,7 +69,8 @@ VS Code 會自動開伺服器，再打開瀏覽器到遊戲畫面。
 | 同一份設定給其他電腦用 | 後台按「下載 settings.json」，放進 `absurd-court` 資料夾最外層 |
 | 預設值 | `js/config.js`、`js/world.js` |
 | 判罪規則 | `js/judge.js` |
-| 顏色、字體、版面 | `css/style.css` |
+| 顏色、字體、版面 | `css/style.css`（鏡頭畫面上的顏色在 `js/pose.js` 最上面） |
+| 文字人形用哪些字 | `js/ascii.js` 最上面 |
 
 ---
 

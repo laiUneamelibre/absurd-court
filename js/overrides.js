@@ -12,7 +12,7 @@ export const LOCAL_KEY = 'absurdCourt.settings.v1';
 export const SETTINGS_FILE = 'settings.json';
 
 // 後台可以改的基本設定欄位
-export const CONFIG_FIELDS = ['ANALYZE_SECONDS', 'VERDICT_SECONDS', 'SOUND', 'SPEAK_VERDICT', 'SPEAK_RATE', 'SPEAK_PITCH', 'POSE_MODEL', 'MAX_POSES', 'MIN_DETECTION', 'MIN_TRACKING', 'SMOOTHING', 'MIRROR', 'NAME_MAX', 'MESSAGE_MAX', 'BANNED_WORDS'];
+export const CONFIG_FIELDS = ['ANALYZE_SECONDS', 'VERDICT_SECONDS', 'SOUND', 'SPEAK_VERDICT', 'SPEAK_RATE', 'SPEAK_PITCH', 'POSE_MODEL', 'MAX_POSES', 'MIN_DETECTION', 'MIN_TRACKING', 'SMOOTHING', 'MIRROR', 'CAM_LOOK', 'NAME_MAX', 'MESSAGE_MAX', 'BANNED_WORDS'];
 export const WORLD_FIELDS = ['nation', 'court', 'chamber', 'era', 'year', 'chief', 'clerk', 'jury', 'motto', 'disclaimer', 'timeline', 'prompts', 'closings'];
 
 // 把目前（預設值）存一份，讓後台可以「還原預設」

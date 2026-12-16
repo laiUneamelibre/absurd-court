@@ -5,7 +5,8 @@
 import { LOCAL_KEY } from './overrides.js'; // 先套用後台設定
 import { CONFIG } from './config.js';
 import { WORLD } from './world.js';
-import { listCameras, savedCamera, saveCamera, Tracker, BONES } from './pose.js';
+import { listCameras, savedCamera, saveCamera, Tracker } from './pose.js';
+import { figureASCII } from './ascii.js';
 import { judge, cleanText, analyseText, speechOf } from './judge.js';
 import { sfx, unlockAudio, setSound, soundOn, stopHum, speak, stopSpeak } from './sound.js';
 import { loadRecords, saveRecord, clearRecords, exportRecords, nextCaseNo } from './records.js';
@@ -20,6 +21,7 @@ let records = loadRecords();
 let raf = 0;
 
 // ---------- 鏡頭與辨識 ----------
+$('cam').dataset.look = CONFIG.CAM_LOOK === 'video' ? 'video' : 'ascii';
 const tracker = new Tracker({
   video: $('video'),
   canvas: $('overlay'),
@@ -58,7 +60,14 @@ async function fillCameraList() {
 
 // ---------- 首頁 ----------
 function renderHome() {
-  $('caseKicker').textContent = `${WORLD.era} ${WORLD.year} 年 ‧ 第 ${nextCaseNo()} 號案件`;
+  const no = String(nextCaseNo()).padStart(3, '0');
+  $('caseKicker').textContent = `${WORLD.era} ${WORLD.year} 年 ‧ 第 ${nextCaseNo()} 號案件 ‧ CASE ${no}`;
+  $('ibNation').textContent = WORLD.nation;
+  $('ibYear').textContent = `${WORLD.era} ${WORLD.year}`;
+  $('ibCase').textContent = no;
+  $('metaCase').textContent = no;
+  $('camLook').textContent = no;
+  $('metaEra').textContent = `${WORLD.era} ${WORLD.year}`;
   $('msgMax').textContent = CONFIG.MESSAGE_MAX;
   $('hint').textContent = `按下後有 ${CONFIG.ANALYZE_SECONDS} 秒，請在鏡頭前自由擺姿勢，法院會依你的身體和供詞判刑。`;
 }
@@ -81,6 +90,13 @@ $('form').addEventListener('submit', (ev) => {
   if (!name) { $('name').focus(); $('name').classList.add('shake'); setTimeout(() => $('name').classList.remove('shake'), 500); return; }
   startTrial(name, cleanText($('msg').value).slice(0, CONFIG.MESSAGE_MAX));
 });
+
+// 鏡頭角落的座標小字（跟著主被告移動）
+setInterval(() => {
+  const l = tracker.live;
+  $('camCoord').textContent = l.present ? `X ${l.cx.toFixed(3)} ／ Y ${l.cy.toFixed(3)}` : 'X ‧‧‧‧‧ ／ Y ‧‧‧‧‧';
+  $('camPeople').textContent = l.people;
+}, 120);
 
 // 首頁提示：有沒有偵測到人
 setInterval(() => {
@@ -263,7 +279,7 @@ function verdictHTML(v, live) {
       </div>
       <div class="doc-side">
         <div class="sev"><p>罪孽指數</p><b>${esc(v.offChart ? '破表' : v.severity)}</b><span><i style="width:${Math.min(100, v.severity)}%"></i></span></div>
-        <figure class="fig">${figureSVG(v.figure)}<figcaption>被告姿勢存證</figcaption></figure>
+        <figure class="fig">${figureASCII(v.figure)}<figcaption>被告姿勢存證（文字人形）</figcaption></figure>
         <div class="stamp" aria-hidden="true"><span>判決<br>確定</span></div>
       </div>
     </div>
@@ -287,29 +303,6 @@ function backHTML() {
     return `<div class="back"><span><b class="back-num">${CONFIG.VERDICT_SECONDS}</b> 秒後回到主畫面</span><div class="back-bar"><i></i></div><button type="button" class="ghost back-now">立即返回</button></div>`;
   }
   return '<div class="back manual"><span>看完請按右邊按鈕（或鍵盤 Enter）回到主畫面</span><button type="button" class="go small back-now">結束審判</button></div>';
-}
-
-// 姿勢存證：只畫骨架，不存任何照片
-function figureSVG(fig) {
-  if (!fig || fig.length < 29) return '<svg viewBox="0 0 100 120"><text x="50" y="62" text-anchor="middle" class="nofig">（被告未現身）</text></svg>';
-  const A = 16 / 9;
-  const pts = fig.map(([x, y, v]) => ({ x: x * A, y, v }));
-  const vis = pts.filter((p) => p.v > 0.5);
-  if (vis.length < 4) return '<svg viewBox="0 0 100 120"><text x="50" y="62" text-anchor="middle" class="nofig">（看不清楚）</text></svg>';
-  const xs = vis.map((p) => p.x), ys = vis.map((p) => p.y);
-  const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys) - 0.08, maxY = Math.max(...ys);
-  const s = Math.min(84 / Math.max(0.01, maxX - minX), 104 / Math.max(0.01, maxY - minY));
-  const ox = 50 - ((minX + maxX) / 2) * s, oy = 8 - minY * s;
-  const P = (p) => [(p.x * s + ox).toFixed(1), (p.y * s + oy).toFixed(1)];
-  const lines = BONES.filter(([a, b]) => pts[a].v > 0.5 && pts[b].v > 0.5)
-    .map(([a, b]) => { const [x1, y1] = P(pts[a]); const [x2, y2] = P(pts[b]); return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`; }).join('');
-  let head = '';
-  if (pts[0].v > 0.5 && pts[11].v > 0.5 && pts[12].v > 0.5) {
-    const [hx, hy] = P(pts[0]);
-    const r = Math.max(4, Math.hypot(pts[11].x - pts[12].x, pts[11].y - pts[12].y) * s * 0.32);
-    head = `<circle cx="${hx}" cy="${hy}" r="${r.toFixed(1)}"/>`;
-  }
-  return `<svg viewBox="0 0 100 120" role="img" aria-label="被告骨架">${lines}${head}</svg>`;
 }
 
 // ---------- 判決紀錄 ----------

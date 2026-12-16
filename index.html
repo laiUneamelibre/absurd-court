@@ -4,11 +4,11 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>荒謬法庭</title>
-  <meta name="claude:search" content="荒謬法庭是一個用鏡頭肢體辨識的互動判刑遊戲：輸入姓名和想說的話，站在鏡頭前 10 秒，虛構國家「鬆餅聯邦」的法院會依你的姿勢與供詞判出浮誇的罪名和刑期。黑白紅的判決書介面，右側累積所有人的判決紀錄可點閱。也可稱為肢體測謊審判遊戲、互動裝置藝術、新媒體展覽作品。">
+  <meta name="claude:search" content="荒謬法庭是一個用鏡頭肢體辨識的互動判刑遊戲：輸入姓名和想說的話，站在鏡頭前 10 秒，虛構國家「鬆餅聯邦」的法院會依你的姿勢與供詞判出浮誇的罪名和刑期。網點紙、文字人形與洋紅標籤框的海報風介面，右側累積所有人的判決紀錄可點閱。也可稱為肢體測謊審判遊戲、互動裝置藝術、新媒體展覽作品。">
   <meta name="description" content="荒謬法庭：鬆餅聯邦荒謬最高法院肢體測謊審判庭。站到鏡頭前，接受審判。">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Noto+Serif+TC:wght@600;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -17,11 +17,13 @@
   <!-- ===== 頂部 ===== -->
   <header class="bar">
     <div class="brand">
-      <span class="seal" aria-hidden="true">荒</span>
-      <div>
-        <h1>荒謬法庭</h1>
-        <p id="courtLine">鬆餅聯邦 荒謬最高法院 ‧ 肢體測謊審判庭</p>
-      </div>
+      <h1 class="logo"><span class="dot">荒</span>謬法庭</h1>
+      <p class="micro" id="courtLine">鬆餅聯邦 荒謬最高法院 ‧ 肢體測謊審判庭</p>
+    </div>
+    <div class="bar-meta micro" aria-hidden="true">
+      <span>ABSURD COURT ‧ BODY POLYGRAPH</span>
+      <span>WAFFLE FED. 12°34'56"N 404°00'00"E</span>
+      <span>CASE <b id="metaCase">001</b> / ∞ ‧ <span id="metaEra">鬆餅曆 404</span></span>
     </div>
     <div class="bar-actions">
       <span class="mode" id="modeTag">啟動中</span>
@@ -35,10 +37,27 @@
   <!-- ===== 主舞台：首頁 / 分析 / 判決 三種狀態 ===== -->
   <main class="stage" id="stage" data-state="home">
 
-    <div class="cam" id="cam">
+    <div class="cam" id="cam" data-look="ascii">
       <video id="video" playsinline muted autoplay></video>
       <canvas id="overlay"></canvas>
       <div class="scan" aria-hidden="true"></div>
+      <!-- 海報風格的小字與線條裝飾（純裝飾） -->
+      <div class="cam-deco" aria-hidden="true">
+        <svg class="arcs" viewBox="0 0 100 100" preserveAspectRatio="none">
+          <path d="M70 14 Q86 22 88 40" /><circle cx="70" cy="14" r=".7" /><circle cx="80" cy="20" r=".7" /><circle cx="88" cy="40" r=".7" />
+          <path d="M6 74 Q14 62 28 58" /><circle cx="6" cy="74" r=".7" /><circle cx="17" cy="63" r=".7" /><circle cx="28" cy="58" r=".7" />
+          <path d="M84 66 Q92 76 94 90" /><circle cx="84" cy="66" r=".7" /><circle cx="94" cy="90" r=".7" />
+        </svg>
+        <span class="letter" style="left:46%;top:9%">荒</span>
+        <span class="letter" style="left:78%;top:30%">謬</span>
+        <span class="letter" style="left:9%;top:46%">法</span>
+        <span class="letter" style="left:70%;top:78%">庭</span>
+        <span class="letter mark" style="left:34%;top:68%">✳</span>
+        <span class="vert">ABSURD COURT OF THE WAFFLE FEDERATION</span>
+        <span class="corner tr" id="camCoord">X 0.500 ／ Y 0.500</span>
+        <span class="corner bl">IMG.404 RGB ‧ <span id="camPeople">0</span> PERSON</span>
+        <span class="corner br">LOOK <b id="camLook">001</b> / ∞</span>
+      </div>
       <div class="cam-tag"><i></i><span id="camTag">法庭監視器 ‧ 即時</span></div>
       <div class="cam-status" id="camStatus">正在啟動鏡頭…</div>
       <div class="count-big" id="countBig" aria-live="polite"></div>
@@ -46,15 +65,20 @@
 
     <!-- 首頁 -->
     <section class="panel home" id="home">
-      <p class="kicker" id="caseKicker">第 1 號案件</p>
-      <h2>請站到鏡頭前，<br>接受審判。</h2>
+      <p class="kicker micro" id="caseKicker">第 1 號案件</p>
+      <h2>請站到鏡頭前，<br>接受<span class="hl">審判</span>。</h2>
+      <dl class="infobox" aria-label="本案資料">
+        <div><dt>△ 國家</dt><dd id="ibNation">鬆餅聯邦</dd></div>
+        <div><dt>△ 年份</dt><dd id="ibYear">鬆餅曆 404</dd></div>
+        <div><dt>△ 案號</dt><dd id="ibCase">001</dd></div>
+      </dl>
       <form id="form" autocomplete="off">
-        <label for="name">被告姓名</label>
+        <label for="name"><span class="no">01</span>被告姓名 <em>NAME</em></label>
         <input id="name" name="name" required placeholder="例如：萊利">
-        <label for="msg">你想對法院說的話</label>
+        <label for="msg"><span class="no">02</span>你想對法院說的話 <em>STATEMENT</em></label>
         <textarea id="msg" name="msg" rows="3" placeholder="例如：我只是路過，順便想喝珍奶"></textarea>
-        <div class="count"><span id="msgCount">0</span> / <span id="msgMax">60</span></div>
-        <button type="submit" class="go" id="goBtn">接受審判</button>
+        <div class="count micro"><span id="msgCount">0</span> / <span id="msgMax">60</span></div>
+        <button type="submit" class="go" id="goBtn">接受審判 <span aria-hidden="true">→</span></button>
         <p class="hint" id="hint">按下後有 10 秒，請在鏡頭前自由擺姿勢，法院會依你的身體和供詞判刑。</p>
       </form>
       <details class="lore">
@@ -65,11 +89,11 @@
 
     <!-- 分析中 -->
     <section class="panel analyze" id="analyze" aria-live="polite">
-      <p class="kicker">肢體測謊中 ‧ 被告 <b id="aName"></b></p>
+      <p class="kicker micro">肢體測謊中 ‧ 被告 <b id="aName"></b></p>
       <h2 id="prompt">請在鏡頭前自由擺出姿勢</h2>
       <ul class="meters" id="meters"></ul>
       <div class="confession">
-        <p class="label">供詞分析</p>
+        <p class="label micro">供詞分析 ‧ STATEMENT SCAN</p>
         <p class="typed" id="typed"></p>
         <p class="kw" id="kw"></p>
       </div>
@@ -96,7 +120,7 @@
     <p class="rec-note">紀錄只存在這台電腦的瀏覽器裡。</p>
   </aside>
 
-  <footer class="foot" id="foot">本作品所有國家、法律、歷史與判決皆為虛構。</footer>
+  <footer class="foot micro"><span id="foot">本作品所有國家、法律、歷史與判決皆為虛構。</span><span class="barcode" aria-hidden="true"></span></footer>
 </div>
 
 <!-- 點紀錄後看完整判決 -->
