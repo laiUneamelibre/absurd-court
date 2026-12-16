@@ -61,7 +61,7 @@ button { cursor: pointer; }
 .cam { position: relative; background: var(--dark); overflow: hidden; }
 .cam video, .cam canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .cam video { object-fit: cover; transform: scaleX(-1); }
-.cam-tag { position: absolute; left: 16px; top: 16px; display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; border-radius: 6px; }
+.cam-tag { position: absolute; left: 16px; top: 16px; right: 16px; width: fit-content; max-width: calc(100% - 32px); display: flex; align-items: center; gap: 8px; padding: 6px 12px; background: rgba(0,0,0,.6); color: #fff; font-size: 14px; border-radius: 6px; }
 .cam-tag i { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: blink 1.2s infinite; }
 .cam-status { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-size: 18px; text-align: center; padding: 20px; background: rgba(0,0,0,.55); }
 .cam-status[hidden] { display: none; }

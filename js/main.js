@@ -29,9 +29,11 @@ const tracker = new Tracker({
 tracker.start().then((mode) => {
   const tag = $('modeTag');
   if (mode === 'demo') {
-    tag.textContent = '示範模式';
+    tag.textContent = '示範模式 ‧ 點我重試鏡頭';
     tag.title = tracker.demoNote || '';
     tag.classList.add('demo');
+    tag.style.cursor = 'pointer';
+    tag.addEventListener('click', () => { if (state === 'home') location.reload(); });
     $('camTag').textContent = `示範被告 ‧ ${tracker.demoNote || '沒有鏡頭'}`;
   } else {
     tag.textContent = '鏡頭模式';

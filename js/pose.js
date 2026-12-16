@@ -17,6 +17,17 @@ const VIS = 0.5; // 可見度門檻
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
+// 把鏡頭錯誤翻成看得懂的原因（會顯示在畫面左下角）
+function cameraErrorText(err) {
+  const n = err?.name || '';
+  if (!window.isSecureContext) return '網址不安全，請用 http://127.0.0.1:5500 打開';
+  if (n === 'NotAllowedError' || n === 'SecurityError') return '相機權限被拒絕：檢查瀏覽器網址列的相機圖示，和 Windows 設定 → 隱私權 → 相機';
+  if (n === 'NotFoundError' || n === 'OverconstrainedError') return '找不到鏡頭：檢查鏡頭有沒有插好';
+  if (n === 'NotReadableError' || n === 'AbortError') return '鏡頭被其他程式佔用：關掉視訊會議、相機 App 或其他瀏覽器分頁後重新整理';
+  if (n === 'NoMedia') return '這個瀏覽器不支援鏡頭，請用 Chrome 或 Edge';
+  return `鏡頭無法使用（${n || err?.message || '未知原因'}）`;
+}
+
 export class Tracker {
   constructor({ video, canvas, onStatus }) {
     this.video = video;
@@ -43,16 +54,25 @@ export class Tracker {
     if (wantDemo) return this._useDemo('示範模式');
     try {
       this.onStatus('正在開啟鏡頭…');
-      if (!navigator.mediaDevices?.getUserMedia) throw new Error('no-media');
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
-        audio: false,
-      });
+      if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no-media'), { name: 'NoMedia' });
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          audio: false,
+        });
+      } catch (first) {
+        // 有些鏡頭不支援指定的解析度，改用最簡單的設定再試一次
+        if (first.name === 'NotAllowedError' || first.name === 'SecurityError') throw first;
+        console.warn('第一次開鏡頭失敗，改用簡單設定再試', first);
+        stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+      }
       this.video.srcObject = stream;
+      this.video.muted = true;
       await this.video.play();
     } catch (err) {
       console.warn('鏡頭無法使用：', err);
-      return this._useDemo('沒有鏡頭權限，改用示範被告');
+      return this._useDemo(cameraErrorText(err));
     }
     try {
       this.onStatus('正在載入肢體測謊儀（第一次會比較久）…');
@@ -60,7 +80,7 @@ export class Tracker {
     } catch (err) {
       console.warn('辨識模型載入失敗：', err);
       this.video.srcObject?.getTracks().forEach((t) => t.stop());
-      return this._useDemo('辨識模型載入失敗，改用示範被告');
+      return this._useDemo(`鏡頭有開，但辨識模型載入失敗（${String(err?.message || err).slice(0, 60)}）`);
     }
     this.mode = 'camera';
     this.onStatus('');
