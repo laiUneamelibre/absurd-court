@@ -210,3 +210,7 @@ dialog form { padding: 0 14px 14px; text-align: right; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* 選擇鏡頭（有兩個以上鏡頭才出現） */
+.cam-select { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; font: inherit; font-size: 14px; }
+.cam-select[hidden] { display: none; }

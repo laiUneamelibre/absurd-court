@@ -5,7 +5,7 @@
 import { LOCAL_KEY } from './overrides.js'; // 先套用後台設定
 import { CONFIG } from './config.js';
 import { WORLD } from './world.js';
-import { Tracker, BONES } from './pose.js';
+import { listCameras, savedCamera, saveCamera, Tracker, BONES } from './pose.js';
 import { judge, cleanText, analyseText, speechOf } from './judge.js';
 import { sfx, unlockAudio, setSound, soundOn, stopHum, speak, stopSpeak } from './sound.js';
 import { loadRecords, saveRecord, clearRecords, exportRecords, nextCaseNo } from './records.js';
@@ -38,7 +38,23 @@ tracker.start().then((mode) => {
   } else {
     tag.textContent = '鏡頭模式';
   }
+  fillCameraList();
 });
+
+// 選擇鏡頭（有兩個以上鏡頭才會出現，選完會記住）
+async function fillCameraList() {
+  const cams = (await listCameras()).filter((d) => d.deviceId);
+  const sel = $('camSelect');
+  if (cams.length < 2) return;
+  const current = tracker.deviceId || savedCamera();
+  sel.innerHTML = cams.map((d, i) => `<option value="${esc(d.deviceId)}" ${d.deviceId === current ? 'selected' : ''}>鏡頭：${esc(d.label || `鏡頭 ${i + 1}`)}</option>`).join('');
+  sel.hidden = false;
+  sel.addEventListener('change', () => {
+    if (state !== 'home') return;
+    saveCamera(sel.value);
+    location.reload();
+  });
+}
 
 // ---------- 首頁 ----------
 function renderHome() {

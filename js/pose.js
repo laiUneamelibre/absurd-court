@@ -17,6 +17,40 @@ const VIS = 0.5; // 可見度門檻
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
+// ---------- 選擇鏡頭 ----------
+export const CAMERA_KEY = 'absurdCourt.camera.v1';
+// 名稱裡有這些字的，通常是手機或虛擬鏡頭，比較容易斷線
+const VIRTUAL_CAM = /virtual|phone|手機|連結|link|droidcam|camo|iriun|ivcam|epoccam|obs|snap camera|nvidia broadcast/i;
+
+export function savedCamera() {
+  try { return localStorage.getItem(CAMERA_KEY) || ''; } catch (e) { return ''; }
+}
+export function saveCamera(id) {
+  try { if (id) localStorage.setItem(CAMERA_KEY, id); else localStorage.removeItem(CAMERA_KEY); } catch (e) { /* 略過 */ }
+}
+export async function listCameras() {
+  try {
+    const all = await navigator.mediaDevices.enumerateDevices();
+    return all.filter((d) => d.kind === 'videoinput');
+  } catch (e) { return []; }
+}
+async function preferRealCamera(stream) {
+  const track = stream.getVideoTracks()[0];
+  if (!track || !VIRTUAL_CAM.test(track.label || '')) return stream;
+  const cams = await listCameras();
+  const real = cams.find((d) => d.label && !VIRTUAL_CAM.test(d.label));
+  if (!real) return stream;
+  try {
+    const better = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: real.deviceId }, width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false });
+    stream.getTracks().forEach((t) => t.stop());
+    console.info(`改用內建鏡頭：${real.label}`);
+    return better;
+  } catch (e) {
+    console.warn('內建鏡頭打不開，繼續用原本的', e);
+    return stream;
+  }
+}
+
 // 把鏡頭錯誤翻成看得懂的原因（會顯示在畫面左下角）
 function cameraErrorText(err) {
   const n = err?.name || '';
@@ -56,17 +90,22 @@ export class Tracker {
       this.onStatus('正在開啟鏡頭…');
       if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('no-media'), { name: 'NoMedia' });
       let stream;
+      const saved = savedCamera();
+      const size = { width: { ideal: 1280 }, height: { ideal: 720 } };
       try {
         stream = await navigator.mediaDevices.getUserMedia({
-          video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' },
+          video: saved ? { ...size, deviceId: { exact: saved } } : { ...size, facingMode: 'user' },
           audio: false,
         });
       } catch (first) {
-        // 有些鏡頭不支援指定的解析度，改用最簡單的設定再試一次
+        // 選過的鏡頭不見了，或鏡頭不支援指定的解析度：改用最簡單的設定再試一次
         if (first.name === 'NotAllowedError' || first.name === 'SecurityError') throw first;
         console.warn('第一次開鏡頭失敗，改用簡單設定再試', first);
         stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
       }
+      // 沒有手動選過鏡頭時，避開手機或虛擬鏡頭，優先用電腦內建／USB 鏡頭
+      if (!saved) stream = await preferRealCamera(stream);
+      this.deviceId = stream.getVideoTracks()[0]?.getSettings?.().deviceId || '';
       this.video.srcObject = stream;
       this.video.muted = true;
       await this.video.play();
