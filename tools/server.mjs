@@ -1,5 +1,5 @@
 // =============================================================
-//  荒謬法庭 ‧ 本機伺服器（不用安裝任何套件，只要有 Node.js）
+//  請你站好 ‧ 本機伺服器（不用安裝任何套件，只要有 Node.js）
 //  在 VS Code 按 F5，或在終端機輸入：node tools/server.mjs
 //  然後打開 http://127.0.0.1:5500
 //  ※ 鏡頭只能在本機（127.0.0.1／localhost）或 https 網址下使用，所以一定要用伺服器開。
@@ -64,7 +64,7 @@ server.on('error', (e) => {
   if (e.code === 'EADDRINUSE') {
     // 伺服器已經開著（或 Live Server 正在用同一個埠號），直接沿用
     console.log(`\n  埠號 ${PORT} 已經有伺服器開著，直接沿用。`);
-    console.log('  荒謬法庭伺服器已啟動');
+    console.log('  請你站好伺服器已啟動');
     console.log(`  遊戲：http://127.0.0.1:${PORT}/\n`);
     process.exit(0);
   }
@@ -74,7 +74,7 @@ server.on('error', (e) => {
 
 server.listen(PORT, HOST, () => {
   console.log('');
-  console.log('  荒謬法庭伺服器已啟動');
+  console.log('  請你站好伺服器已啟動');
   console.log(`  遊戲：http://127.0.0.1:${PORT}/`);
   console.log(`  後台：http://127.0.0.1:${PORT}/admin.html`);
   console.log('  要關掉：在這個終端機按 Ctrl + C');

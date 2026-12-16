@@ -1,22 +1,22 @@
 {
-  // 荒謬法庭：在 VS Code 左邊「執行與偵錯」選一個，按綠色三角形（或 F5）
+  // 請你站好：在 VS Code 左邊「執行與偵錯」選一個，按綠色三角形（或 F5）
   "version": "0.2.0",
   "configurations": [
     {
-      "name": "▶ 開始荒謬法庭（Chrome）",
+      "name": "▶ 開始請你站好（Chrome）",
       "type": "chrome",
       "request": "launch",
       "url": "http://127.0.0.1:5500/",
       "webRoot": "${workspaceFolder}",
-      "preLaunchTask": "啟動荒謬法庭伺服器"
+      "preLaunchTask": "啟動請你站好伺服器"
     },
     {
-      "name": "▶ 開始荒謬法庭（Edge）",
+      "name": "▶ 開始請你站好（Edge）",
       "type": "msedge",
       "request": "launch",
       "url": "http://127.0.0.1:5500/",
       "webRoot": "${workspaceFolder}",
-      "preLaunchTask": "啟動荒謬法庭伺服器"
+      "preLaunchTask": "啟動請你站好伺服器"
     },
     {
       "name": "⚙ 開啟後台（Chrome）",
@@ -24,7 +24,7 @@
       "request": "launch",
       "url": "http://127.0.0.1:5500/admin.html",
       "webRoot": "${workspaceFolder}",
-      "preLaunchTask": "啟動荒謬法庭伺服器"
+      "preLaunchTask": "啟動請你站好伺服器"
     },
     {
       "name": "🎬 展場模式：全螢幕、自動允許鏡頭（Chrome）",
@@ -33,7 +33,7 @@
       "url": "http://127.0.0.1:5500/",
       "webRoot": "${workspaceFolder}",
       "runtimeArgs": ["--start-fullscreen", "--use-fake-ui-for-media-stream", "--autoplay-policy=no-user-gesture-required"],
-      "preLaunchTask": "啟動荒謬法庭伺服器"
+      "preLaunchTask": "啟動請你站好伺服器"
     }
   ]
 }

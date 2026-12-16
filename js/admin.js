@@ -1,5 +1,5 @@
 // =============================================================
-//  荒謬法庭 ‧ 後台
+//  請你站好 ‧ 後台
 //  用表單修改設定、罪名、刑期、關鍵詞、世界觀，並管理判決紀錄。
 // =============================================================
 import { DEFAULTS, SOURCES, FILE_SETTINGS, snapshot, readLocal, writeLocal, clearLocal } from './overrides.js';
@@ -265,7 +265,7 @@ function renderRecords() {
     try {
       const res = importRecords(JSON.parse(await f.text()));
       toast(`匯入了 ${res.added} 筆新紀錄`);
-    } catch (err) { toast('這個檔案不是荒謬法庭的判決紀錄'); }
+    } catch (err) { toast('這個檔案不是請你站好的判決紀錄'); }
     renderRecords();
   });
   armButton($('recClear'), '再按一次，確定全部清除', () => { clearRecords(); renderRecords(); toast('紀錄已全部清除'); });
@@ -347,7 +347,7 @@ function renderPublish() {
       draft = { ...clone(DEFAULTS), ...s };
       renderAll();
       markDirty('已匯入，記得儲存');
-    } catch (err) { toast('這個檔案不是荒謬法庭的設定檔'); }
+    } catch (err) { toast('這個檔案不是請你站好的設定檔'); }
   });
 }
 

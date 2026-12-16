@@ -1,5 +1,5 @@
 // =============================================================
-//  荒謬法庭 ‧ 肢體測謊儀（肢體辨識）
+//  請你站好 ‧ 肢體測謊儀（肢體辨識）
 //  使用 Google MediaPipe Pose Landmarker，在瀏覽器裡即時辨識 33 個身體關節點。
 //  沒有鏡頭或載入失敗時，會自動切換成「示範被告」模式。
 // =============================================================
@@ -20,10 +20,11 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
 // ---------- 畫面顏色與字型（想換顏色改這裡，和 css/style.css 的 :root 一致） ----------
 const INK = '#111111';
-const MAGENTA = '#e6007e';
-const ORANGE = '#ff5a14';
-const MONO = '"JetBrains Mono", "IBM Plex Mono", Consolas, Menlo, monospace';
-const ZH = '"Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+const NEON = '#39ff14'; // 螢光綠
+const NEON_DARK = '#0b8a00'; // 深綠（細線用，淺底上才看得到）
+const SILVER = '#8a9096'; // 銀灰
+const MONO = '"Courier Prime", "Courier New", Consolas, Menlo, monospace'; // 文字人形用（要等寬）
+const ZH = '"Huninn", "LXGW WenKai TC", "PingFang TC", "Microsoft JhengHei", sans-serif'; // 圓圓的粉圓體
 
 // ---------- 選擇鏡頭 ----------
 export const CAMERA_KEY = 'absurdCourt.camera.v1';
@@ -338,9 +339,10 @@ export class Tracker {
     // 1. 人：文字人形（預設）或骨架線
     if (CONFIG.CAM_LOOK === 'video') this._drawBones(g, people, scan);
     else this._drawAscii(g, w, h, people, now, scan);
-    // 2. 主被告的座標十字線（橘色光線）
-    if (people[0]) drawCrosshair(g, people[0], w, h, now, scan);
-    // 3. 每個人的洋紅色標籤框
+    // 2. 主被告的座標十字線（螢光綠光線）
+    // （原本有一條發光的十字線，看起來太像科技介面，已拿掉；函式 drawCrosshair 還留在下面，想用再打開）
+    // if (people[0]) drawCrosshair(g, people[0], w, h, now, scan);
+    // 3. 每個人的螢光綠標籤框
     people.forEach((p, i) => drawTag(g, p, i, scan, now, w, h));
   }
 
@@ -357,7 +359,7 @@ export class Tracker {
     const tick = now / 1000;
     const accents = [];
     g.textBaseline = 'top';
-    g.font = `600 ${fs}px ${MONO}`;
+    g.font = `700 ${fs}px ${MONO}`;
     people.forEach(({ shape }, idx) => {
       const [x0, y0, x1, y1] = shape.box;
       const c0 = Math.max(0, Math.floor(x0 / cw)), c1 = Math.min(cols - 1, Math.ceil(x1 / cw));
@@ -384,12 +386,14 @@ export class Tracker {
         }
       }
     });
-    // 洋紅色中文小字
-    g.fillStyle = MAGENTA;
-    g.font = `700 ${Math.round(fs * 0.82)}px ${ZH}`;
+    // 螢光綠底的中文小字（像用螢光筆標起來）
+    g.font = `400 ${Math.round(fs * 0.86)}px ${ZH}`;
     const blink = Math.floor(now / 500);
     accents.forEach(([col, r]) => {
       const i = Math.floor(hash(r, col + (scan ? blink : 0)) * SPRINKLE.length);
+      g.fillStyle = NEON;
+      g.fillRect(col * cw - fs * 0.12, r * ch, fs * 0.92, ch);
+      g.fillStyle = INK;
       g.fillText(SPRINKLE[i], col * cw - fs * 0.1, r * ch + fs * 0.05);
     });
   }
@@ -419,7 +423,7 @@ export class Tracker {
       const main = idx === 0;
       g.lineCap = 'round';
       g.lineWidth = scan && main ? 5 : 3;
-      g.strokeStyle = main ? (scan ? MAGENTA : '#ffffff') : 'rgba(255,255,255,.55)';
+      g.strokeStyle = main ? (scan ? NEON : '#ffffff') : 'rgba(255,255,255,.55)';
       for (const [a, b] of BONES) {
         if (lm[a].v < VIS || lm[b].v < VIS) continue;
         g.beginPath(); g.moveTo(lm[a].x, lm[a].y); g.lineTo(lm[b].x, lm[b].y); g.stroke();
@@ -428,7 +432,7 @@ export class Tracker {
         const r = Math.max(8, dist(lm[11], lm[12]) * 0.32);
         g.beginPath(); g.arc(lm[0].x, lm[0].y, r, 0, Math.PI * 2); g.stroke();
       }
-      g.fillStyle = main ? MAGENTA : 'rgba(255,255,255,.7)';
+      g.fillStyle = main ? NEON : 'rgba(255,255,255,.7)';
       for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
         if (lm[i].v < VIS) continue;
         g.fillRect(lm[i].x - 4, lm[i].y - 4, 8, 8);
@@ -437,52 +441,48 @@ export class Tracker {
   }
 }
 
-// 座標十字線：穿過主被告身體中心的橘色光線，交會處有光暈（參考 THE COORDINATE 海報）
+// 座標十字線：穿過主被告身體中心的螢光綠光線，交會處有光暈（參考 THE COORDINATE 海報）
 function drawCrosshair(g, person, w, h, now, scan) {
   const { x, y } = person.shape.center;
   const a = scan ? 1 : 0.55;
   const pulse = 0.85 + Math.sin(now / 260) * 0.15;
   g.save();
   // 寬的光暈
-  g.globalAlpha = 0.16 * a;
-  g.strokeStyle = ORANGE;
-  g.lineWidth = 14;
+  g.globalAlpha = 0.28 * a;
+  g.strokeStyle = NEON;
+  g.lineWidth = 16;
   line(g, x, 0, x, h); line(g, 0, y, w, y);
   // 細的亮線
-  g.globalAlpha = 0.9 * a;
-  g.lineWidth = 1.6;
-  g.shadowColor = ORANGE;
-  g.shadowBlur = 12;
+  g.globalAlpha = 0.95 * a;
+  g.lineWidth = 3;
+  g.shadowColor = NEON;
+  g.shadowBlur = 14;
   line(g, x, 0, x, h); line(g, 0, y, w, y);
   g.shadowBlur = 0;
+  g.strokeStyle = NEON_DARK; // 中間一條深綠細線，淺色底上才看得清楚
+  g.lineWidth = 1;
+  line(g, x, 0, x, h); line(g, 0, y, w, y);
   // 交會處的光
   const R = (scan ? 70 : 46) * pulse;
   const grad = g.createRadialGradient(x, y, 0, x, y, R);
-  grad.addColorStop(0, 'rgba(255,230,140,.95)');
-  grad.addColorStop(0.25, 'rgba(255,110,40,.55)');
-  grad.addColorStop(1, 'rgba(255,90,20,0)');
+  grad.addColorStop(0, 'rgba(240,255,230,.95)');
+  grad.addColorStop(0.25, 'rgba(57,255,20,.7)');
+  grad.addColorStop(1, 'rgba(57,255,20,0)');
   g.globalAlpha = a;
   g.fillStyle = grad;
   g.fillRect(x - R, y - R, R * 2, R * 2);
-  // 頭頂一條細細的粉紅線
-  g.globalAlpha = 0.55 * a;
-  g.strokeStyle = MAGENTA;
+  // 頭頂一條細細的銀灰線
+  g.globalAlpha = 0.8 * a;
+  g.strokeStyle = SILVER;
   g.lineWidth = 1;
   const hy = person.shape.head[1] - person.shape.head[2];
   line(g, 0, hy, w, hy);
-  // 座標小字
-  g.globalAlpha = 1;
-  g.fillStyle = INK;
-  g.font = `500 11px ${MONO}`;
-  g.textBaseline = 'top';
-  const tx = x + 10 > w - 150 ? x - 150 : x + 10;
-  g.fillText(`( ${(x / w).toFixed(3)} , ${(y / h).toFixed(3)} )`, tx, y + 8);
   g.restore();
 }
 
 function line(g, x1, y1, x2, y2) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.stroke(); }
 
-// 標籤框：洋紅色細框＋上方的標籤（參考 POINT OF VIEW 海報）
+// 標籤框：黑色細框＋上方歪歪的螢光綠貼紙
 function drawTag(g, person, idx, scan, now, w, h) {
   const [bx0, by0, bx1, by1] = person.shape.box;
   const pad = person.shape.sw * 0.12;
@@ -491,24 +491,27 @@ function drawTag(g, person, idx, scan, now, w, h) {
   if (x2 - x1 < 10 || y2 - y1 < 10) return;
   const main = idx === 0;
   g.save();
-  g.strokeStyle = MAGENTA;
   g.globalAlpha = main ? 1 : 0.7;
-  g.lineWidth = main && scan ? 2 : 1.5;
+  // 一條黑色的框，像用筆隨手框起來的
+  g.strokeStyle = INK;
+  g.lineWidth = main ? 2.5 : 1.5;
+  g.lineJoin = 'round';
   g.strokeRect(x1, y1, x2 - x1, y2 - y1);
-  const no = String(idx + 1).padStart(2, '0');
-  const label = main ? (scan ? `被告 ${no} ‧ 鎖定中` : `被告 ${no}`) : `旁聽 ${no}`;
-  g.font = `700 12px ${ZH}`;
+  const label = main ? (scan ? '就是你！別動' : '被告就是你') : `路人 ${idx}（先放過你）`;
+  g.font = `400 14px ${ZH}`;
   const tw = g.measureText(label).width + 14;
-  g.fillStyle = MAGENTA;
-  g.fillRect(x1 - (g.lineWidth / 2), y1 - 20, tw, 20);
-  g.fillStyle = '#fff';
+  // 標籤歪歪的，像隨手貼上去的貼紙
+  g.save();
+  g.translate(x1, y1);
+  g.rotate(main ? -0.05 : 0.04);
+  g.fillStyle = INK;
+  g.fillRect(-2, -24, tw + 2, 24);
+  g.fillStyle = NEON;
+  g.fillRect(-1, -23, tw, 22);
+  g.fillStyle = INK;
   g.textBaseline = 'middle';
-  g.fillText(label, x1 + 7, y1 - 10);
-  // 掃描中：右上角閃爍的小方塊
-  if (main && scan && Math.floor(now / 400) % 2) {
-    g.fillStyle = MAGENTA;
-    g.fillRect(x2 - 12, y1 + 5, 7, 7);
-  }
+  g.fillText(label, 7, -11);
+  g.restore();
   g.restore();
 }
 

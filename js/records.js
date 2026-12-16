@@ -1,5 +1,5 @@
 // =============================================================
-//  荒謬法庭 ‧ 判決紀錄
+//  請你站好 ‧ 判決紀錄
 //  紀錄存在這台電腦瀏覽器的 localStorage 裡（展場那台電腦專用）。
 //  換電腦、換瀏覽器、清除瀏覽資料都會看不到舊紀錄，記得用「匯出」備份。
 // =============================================================
@@ -43,7 +43,7 @@ export function exportRecords() {
   const a = document.createElement('a');
   const d = new Date();
   a.href = URL.createObjectURL(blob);
-  a.download = `荒謬法庭判決紀錄_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
+  a.download = `請你站好判決紀錄_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}.json`;
   document.body.appendChild(a);
   a.click();
   a.remove();

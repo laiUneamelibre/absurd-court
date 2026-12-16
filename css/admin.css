@@ -1,17 +1,17 @@
 /* =============================================================
-   荒謬法庭 ‧ 後台樣式（和遊戲同一套黑白洋紅）
+   請你站好 ‧ 後台樣式（和遊戲同一套銀色、墨黑、螢光綠）
    ============================================================= */
 :root {
-  --paper: #f6f5f1;
+  --paper: #eceef0;
   --card: #ffffff;
   --ink: #111;
   --mute: #6b6a66;
   --line: #dddbd3;
-  --red: #e6007e; /* 洋紅，和遊戲畫面一致 */
-  --red-soft: #fde6f2;
+  --red: #0b8a00; /* 強調色：深綠（和遊戲的螢光綠同色系，白字在上面看得清楚） */
+  --red-soft: #e2fdd8;
   --radius: 10px;
-  --sans: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
-  --serif: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+  --sans: 'LXGW WenKai TC', 'Huninn', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif; /* 內文：霞鶩文楷 */
+  --serif: 'Huninn', 'LXGW WenKai TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif; /* 標題：粉圓體 */
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; }
@@ -34,8 +34,7 @@ code { background: #ecebe5; padding: 1px 6px; border-radius: 4px; font-size: .92
 .brand { display: flex; align-items: center; gap: 14px; }
 .seal {
   width: 44px; height: 44px; display: grid; place-items: center;
-  background: var(--red); color: #fff; font-family: var(--serif); font-weight: 900; font-size: 22px;
-  border-radius: 6px;
+  background: #39ff14; color: #111; font-family: var(--serif); font-weight: 400; font-size: 22px; border-radius: 50%;
 }
 .bar h1 { margin: 0; font-family: var(--serif); font-size: 20px; letter-spacing: .08em; }
 .bar p { margin: 0; font-size: 13px; color: #bbb; }
@@ -105,8 +104,8 @@ button, .file-btn, a.ghost { font: inherit; }
 .primary:hover { background: #b81e17; }
 .ghost { background: transparent; color: var(--ink); border: 1px solid var(--line); }
 .ghost:hover { border-color: var(--ink); }
-.ghost.danger { color: var(--red); }
-.ghost.danger:hover { border-color: var(--red); }
+.ghost.danger { color: #b3261e; }
+.ghost.danger:hover { border-color: #b3261e; }
 .ghost.small { padding: 4px 10px; font-size: 13px; }
 .card .ghost { margin: 0 8px 12px 0; }
 .file-btn { position: relative; overflow: hidden; }
@@ -115,7 +114,7 @@ button, .file-btn, a.ghost { font: inherit; }
   width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--line); background: #fff; cursor: pointer;
 }
 .icon:disabled { opacity: .3; cursor: default; }
-.icon.danger { color: var(--red); }
+.icon.danger { color: #b3261e; }
 #addRule { margin-top: 12px; }
 
 /* ---------- 表格 ---------- */

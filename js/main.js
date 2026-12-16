@@ -1,5 +1,5 @@
 // =============================================================
-//  荒謬法庭 ‧ 主程式（遊戲流程）
+//  請你站好 ‧ 主程式（遊戲流程）
 //  首頁 → 輸入姓名與供詞 → 10 秒肢體測謊 → 判決 10 秒 → 回首頁
 // =============================================================
 import { LOCAL_KEY } from './overrides.js'; // 先套用後台設定
@@ -31,12 +31,12 @@ const tracker = new Tracker({
 tracker.start().then((mode) => {
   const tag = $('modeTag');
   if (mode === 'demo') {
-    tag.textContent = '示範模式 ‧ 點我重試鏡頭';
+    tag.textContent = '沒抓到鏡頭，點我再試一次';
     tag.title = tracker.demoNote || '';
     tag.classList.add('demo');
     tag.style.cursor = 'pointer';
     tag.addEventListener('click', () => { if (state === 'home') location.reload(); });
-    $('camTag').textContent = `示範被告 ‧ ${tracker.demoNote || '沒有鏡頭'}`;
+    $('camTag').textContent = `這是假人示範（${tracker.demoNote || '沒有鏡頭'}）`;
   } else {
     tag.textContent = '鏡頭模式';
   }
@@ -60,14 +60,7 @@ async function fillCameraList() {
 
 // ---------- 首頁 ----------
 function renderHome() {
-  const no = String(nextCaseNo()).padStart(3, '0');
-  $('caseKicker').textContent = `${WORLD.era} ${WORLD.year} 年 ‧ 第 ${nextCaseNo()} 號案件 ‧ CASE ${no}`;
-  $('ibNation').textContent = WORLD.nation;
-  $('ibYear').textContent = `${WORLD.era} ${WORLD.year}`;
-  $('ibCase').textContent = no;
-  $('metaCase').textContent = no;
-  $('camLook').textContent = no;
-  $('metaEra').textContent = `${WORLD.era} ${WORLD.year}`;
+  $('caseKicker').textContent = `${WORLD.era} ${WORLD.year} 年，今天第 ${nextCaseNo()} 個被告`;
   $('msgMax').textContent = CONFIG.MESSAGE_MAX;
   $('hint').textContent = `按下後有 ${CONFIG.ANALYZE_SECONDS} 秒，請在鏡頭前自由擺姿勢，法院會依你的身體和供詞判刑。`;
 }
@@ -75,7 +68,7 @@ $('name').maxLength = CONFIG.NAME_MAX;
 $('msg').maxLength = CONFIG.MESSAGE_MAX;
 $('timeline').innerHTML = WORLD.timeline.map(([y, t]) => `<li><b>${esc(WORLD.era)} ${esc(y)}</b><span>${esc(t)}</span></li>`).join('');
 $('foot').textContent = WORLD.disclaimer;
-$('courtLine').textContent = `${WORLD.nation} ${WORLD.court} ‧ ${WORLD.chamber}`;
+$('courtLine').textContent = `${WORLD.nation}${WORLD.court}`;
 
 $('msg').addEventListener('input', () => { $('msgCount').textContent = [...$('msg').value].length; });
 $('msg').addEventListener('keydown', (ev) => {
@@ -91,38 +84,50 @@ $('form').addEventListener('submit', (ev) => {
   startTrial(name, cleanText($('msg').value).slice(0, CONFIG.MESSAGE_MAX));
 });
 
-// 鏡頭角落的座標小字（跟著主被告移動）
+// 鏡頭右上角：法官的碎碎念（看你有沒有在動）
+function judgeMutter(l) {
+  if (!l.present) return '法官：人呢？';
+  if (l.people > 1) return '法官：怎麼一次來這麼多個';
+  if (l.armsUp > 0.5) return '法官：手舉那麼高幹嘛';
+  if (l.motion > 0.9) return '法官：你可以不要再晃了嗎';
+  if (l.still > 0.7) return '法官：嗯，很乖';
+  return '法官：我在看喔';
+}
 setInterval(() => {
   const l = tracker.live;
-  $('camCoord').textContent = l.present ? `X ${l.cx.toFixed(3)} ／ Y ${l.cy.toFixed(3)}` : 'X ‧‧‧‧‧ ／ Y ‧‧‧‧‧';
-  $('camPeople').textContent = l.people;
-}, 120);
+  $('camCoord').textContent = judgeMutter(l);
+}, 400);
 
 // 首頁提示：有沒有偵測到人
 setInterval(() => {
   if (state !== 'home') return;
   const l = tracker.live;
   $('camTag').textContent = tracker.mode === 'demo'
-    ? `示範被告 ‧ ${tracker.demoNote || '沒有鏡頭'}`
-    : l.present ? `偵測到 ${l.people} 位可能的被告` : '法庭監視器 ‧ 請站到鏡頭前';
+    ? `這是假人示範（${tracker.demoNote || '沒有鏡頭'}）`
+    : l.present ? (l.people > 1 ? `看到 ${l.people} 個人` : '看到你了') : '請站到鏡頭前';
 }, 500);
 
 // ---------- 分析（肢體測謊） ----------
+// 分析時旁邊那幾條：不顯示數字，改成口語的程度（比較不像儀表板）
+const LEVEL = ['沒有', '一點點', '有喔', '很明顯', '太誇張'];
+const say = (x) => LEVEL[Math.max(0, Math.min(4, Math.floor(x * 4.99)))];
+const clamp01 = (x) => Math.max(0, Math.min(1, x));
 const METERS = [
-  { label: '舉手程度', v: (l) => l.armsUp, t: (l) => `${Math.round(l.armsUp * 100)}%` },
-  { label: '身體傾斜', v: (l) => Math.abs(l.lean) / 25, t: (l) => `${Math.abs(l.lean).toFixed(0)}°` },
-  { label: '躁動指數', v: (l) => l.motion / 2.5, t: (l) => l.motion.toFixed(2) },
-  { label: '靜止程度', v: (l) => l.still, t: (l) => `${Math.round(l.still * 100)}%` },
-  { label: '靠近鏡頭', v: (l) => l.size / 0.45, t: (l) => `${Math.round(l.size * 100)}%` },
-  { label: '同框人數', v: (l) => l.people / 3, t: (l) => `${l.people} 人` },
+  { label: '手舉多高', v: (l) => l.armsUp },
+  { label: '有沒有歪', v: (l) => Math.abs(l.lean) / 25 },
+  { label: '晃不晃', v: (l) => l.motion / 2.5 },
+  { label: '乖乖站好', v: (l) => l.still },
+  { label: '離鏡頭多近', v: (l) => l.size / 0.45 },
+  { label: '幾個人', v: (l) => l.people / 3, t: (l) => `${l.people} 個` },
 ];
 $('meters').innerHTML = METERS.map((m, i) => `<li><span>${m.label}</span><b><i id="m${i}"></i></b><em id="mt${i}">0</em></li>`).join('');
 
 function meterLoop() {
   const l = tracker.live;
   METERS.forEach((m, i) => {
-    $(`m${i}`).style.width = `${Math.round(Math.max(0, Math.min(1, m.v(l))) * 100)}%`;
-    $(`mt${i}`).textContent = l.present || i === 5 ? m.t(l) : '—';
+    const v = clamp01(m.v(l));
+    $(`m${i}`).style.width = `${Math.round(v * 100)}%`;
+    $(`mt${i}`).textContent = m.t ? m.t(l) : l.present ? say(v) : '…';
   });
   raf = requestAnimationFrame(meterLoop);
 }
@@ -250,7 +255,7 @@ function goHome() {
 
 // 判決書 HTML（大畫面與紀錄彈窗共用）
 function verdictHTML(v, live) {
-  const charges = v.charges.map((c) => `<li><span class="kind">${esc(c.kind)}</span>${esc(c.name)}</li>`).join('');
+  const charges = v.charges.map((c) => `<li><span class="kind">${esc(c.kind)}</span><span class="cn">${esc(c.name)}</span></li>`).join('');
   const reasons = v.charges.map((c) => `<li><b>${esc(c.name)}</b>（第 ${esc(c.law)} 條）：${esc(c.why)}。</li>`).join('');
   const ev = v.evidence.map(([k, val]) => `<div><dt>${esc(k)}</dt><dd>${esc(val)}</dd></div>`).join('');
   const d = new Date(v.time);
@@ -260,7 +265,7 @@ function verdictHTML(v, live) {
     ${live ? backHTML() : ''}
     <header class="doc-head">
       <p>${esc(WORLD.nation)} ${esc(WORLD.court)} 刑事判決</p>
-      <p class="case">${esc(v.caseLabel)} ‧ ${esc(when)}${v.demo ? ' ‧ 示範' : ''}</p>
+      <p class="case">${esc(v.caseLabel)}　${esc(when)}${v.demo ? '（示範）' : ''}</p>
     </header>
     <div class="doc-body">
       <div class="doc-main">
@@ -279,7 +284,7 @@ function verdictHTML(v, live) {
       </div>
       <div class="doc-side">
         <div class="sev"><p>罪孽指數</p><b>${esc(v.offChart ? '破表' : v.severity)}</b><span><i style="width:${Math.min(100, v.severity)}%"></i></span></div>
-        <figure class="fig">${figureASCII(v.figure)}<figcaption>被告姿勢存證（文字人形）</figcaption></figure>
+        <figure class="fig">${figureASCII(v.figure)}<figcaption>你當時就是這個樣子</figcaption></figure>
         <div class="stamp" aria-hidden="true"><span>判決<br>確定</span></div>
       </div>
     </div>
@@ -315,7 +320,7 @@ function renderRecords() {
     ? list.map((r) => {
       const d = new Date(r.time);
       const t = `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      return `<li><button type="button" data-id="${esc(r.id)}"><span class="no">第 ${esc(r.caseNo)} 號 ‧ ${esc(t)}</span><strong>${esc(r.name)}</strong><span class="crime">${esc(r.charges[0]?.name)}</span><span class="sev-mini">罪孽 ${esc(r.offChart ? '破表' : r.severity)}</span></button></li>`;
+      return `<li><button type="button" data-id="${esc(r.id)}"><span class="no">第 ${esc(r.caseNo)} 號　${esc(t)}</span><strong>${esc(r.name)}</strong><span class="crime">${esc(r.charges[0]?.name)}</span><span class="sev-mini">罪孽 ${esc(r.offChart ? '破表' : r.severity)}</span></button></li>`;
     }).join('')
     : `<li class="empty">${q ? '找不到符合的判決' : '目前還沒有人被判刑。<br>成為第一位被告吧。'}</li>`;
 }

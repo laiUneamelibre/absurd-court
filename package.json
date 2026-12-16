@@ -2,7 +2,7 @@
   "name": "absurd-court",
   "version": "1.0.0",
   "private": true,
-  "description": "荒謬法庭：碩士期末發表互動作品",
+  "description": "請你站好：碩士期末發表互動作品",
   "scripts": {
     "start": "node tools/server.mjs"
   }

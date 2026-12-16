@@ -1,9 +1,9 @@
 {
-  // 荒謬法庭：終端機 → 執行工作 → 選一個
+  // 請你站好：終端機 → 執行工作 → 選一個
   "version": "2.0.0",
   "tasks": [
     {
-      "label": "啟動荒謬法庭伺服器",
+      "label": "啟動請你站好伺服器",
       "detail": "用 Node.js 開本機伺服器（http://127.0.0.1:5500）",
       "type": "shell",
       "command": "node",
@@ -22,15 +22,15 @@
         },
         "background": {
           "activeBegin": true,
-          "beginsPattern": "^\\s*(荒謬法庭伺服器|埠號)",
-          "endsPattern": "荒謬法庭伺服器已啟動"
+          "beginsPattern": "^\\s*(請你站好伺服器|埠號)",
+          "endsPattern": "請你站好伺服器已啟動"
         }
       },
       "presentation": { "reveal": "always", "panel": "dedicated", "clear": true },
       "group": { "kind": "build", "isDefault": true }
     },
     {
-      "label": "啟動荒謬法庭伺服器（沒有 Node 時用 Python）",
+      "label": "啟動請你站好伺服器（沒有 Node 時用 Python）",
       "detail": "Windows 用 py，Mac 用 python3",
       "type": "shell",
       "command": "python3 -m http.server 5500 --bind 127.0.0.1",
