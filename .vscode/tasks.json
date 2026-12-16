@@ -9,11 +9,20 @@
       "command": "node",
       "args": ["tools/server.mjs"],
       "isBackground": true,
+      // 伺服器一直開著，看到「已啟動」這行就代表準備好了，VS Code 才會打開瀏覽器
       "problemMatcher": {
         "owner": "absurd-court",
-        "pattern": { "regexp": "^__never_match__$" },
+        "fileLocation": "relative",
+        "pattern": {
+          "regexp": "^錯誤：(.*):(\\d+):(\\d+) (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "message": 4
+        },
         "background": {
-          "beginsPattern": ".",
+          "activeBegin": true,
+          "beginsPattern": "^\\s*(荒謬法庭伺服器|埠號)",
           "endsPattern": "荒謬法庭伺服器已啟動"
         }
       },
